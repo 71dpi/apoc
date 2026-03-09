@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>APOC</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+canvas { display: block; position: absolute; top: 0; left: 0; touch-action: none; cursor: crosshair; }
+
+#screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.screen {
+  display: none;
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.screen.active { display: flex; pointer-events: auto; }
+
+/* TITLE */
+#title-screen {
+  background: radial-gradient(ellipse at 50% 30%, #0a0e1a 0%, #000308 100%);
+  justify-content: space-between;
+  padding: 0 0 0 0;
+}
+
+.title-top {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.game-title {
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  font-size: clamp(64px, 18vw, 140px);
+  letter-spacing: 0.15em;
+  color: #ff3a00;
+  text-shadow:
+    0 0 20px #ff3a00,
+    0 0 60px #ff6600,
+    0 0 120px #ff330088;
+  line-height: 1;
+  animation: pulseTitle 3s ease-in-out infinite;
+}
+
+@keyframes pulseTitle {
+  0%, 100% { text-shadow: 0 0 20px #ff3a00, 0 0 60px #ff6600, 0 0 120px #ff330088; }
+  50% { text-shadow: 0 0 30px #ff5500, 0 0 80px #ff8800, 0 0 160px #ff550099; }
+}
+
+.title-sub {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(9px, 2.5vw, 14px);
+  letter-spacing: 0.5em;
+  color: #ff6633;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.hs-display {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(11px, 3vw, 16px);
+  letter-spacing: 0.3em;
+  color: #ffaa44;
+  margin-top: 8px;
+}
+
+.tap-prompt {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(12px, 3.5vw, 18px);
+  letter-spacing: 0.4em;
+  color: #66ffaa;
+  animation: blink 1.2s step-end infinite;
+  margin-top: 20px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* Bottom icon bar */
+.icon-bar {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(16px, 5vw, 40px);
+  padding: 20px 0 clamp(20px, 5vh, 40px) 0;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 52px;
+  height: 52px;
+  border: 1.5px solid rgba(255, 80, 0, 0.4);
+  border-radius: 12px;
+  background: rgba(255, 60, 0, 0.08);
+  color: #ff8844;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 80, 0, 0.15);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.icon-btn:hover::before, .icon-btn:active::before { opacity: 1; }
+.icon-btn:hover { border-color: rgba(255, 120, 0, 0.8); color: #ffaa66; }
+
+.icon-btn.num71 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.5px;
+}
+
+/* GAME HUD */
+#hud {
+  position: absolute;
+  top: 0; left: 0; width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14px 20px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-block {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(9px, 2.5vw, 13px);
+  color: #ffaa44;
+  letter-spacing: 0.15em;
+  line-height: 1.6;
+  text-shadow: 0 0 8px #ff8800;
+}
+
+.hud-val {
+  font-size: clamp(14px, 4vw, 22px);
+  color: #ffdd88;
+  font-weight: 700;
+}
+
+/* GAME OVER */
+#gameover-screen { background: rgba(0,0,0,0.88); }
+
+.go-title {
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  font-size: clamp(48px, 14vw, 100px);
+  color: #ff2200;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 30px #ff2200, 0 0 80px #ff440088;
+}
+
+.go-label {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(10px, 2.5vw, 14px);
+  color: #ff8844;
+  letter-spacing: 0.4em;
+  margin-top: 24px;
+}
+
+.go-score {
+  font-family: 'Orbitron', monospace;
+  font-weight: 700;
+  font-size: clamp(36px, 10vw, 72px);
+  color: #ffdd88;
+  text-shadow: 0 0 20px #ffaa44;
+  letter-spacing: 0.1em;
+}
+
+.go-hs {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(10px, 2.5vw, 14px);
+  color: #66ffaa;
+  letter-spacing: 0.3em;
+  margin-top: 8px;
+}
+
+.go-btn {
+  margin-top: 36px;
+  padding: 14px 40px;
+  background: transparent;
+  border: 2px solid #ff4400;
+  color: #ff8844;
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(11px, 3vw, 14px);
+  letter-spacing: 0.4em;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+.go-btn:hover { background: rgba(255,68,0,0.2); color: #ffbb88; border-color: #ff8844; }
+
+/* Level banner */
+#level-banner {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  font-size: clamp(28px, 8vw, 60px);
+  color: #66ffaa;
+  letter-spacing: 0.3em;
+  text-shadow: 0 0 20px #44ffaa;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 20;
+  transition: opacity 0.3s;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="screens">
+
+  <!-- TITLE -->
+  <div id="title-screen" class="screen active">
+    <div class="title-top">
+      <div class="game-title">APOC</div>
+      <div class="title-sub">Missile Defense System</div>
+      <div class="hs-display" id="title-hs">HIGH SCORE: 0</div>
+      <div class="tap-prompt">TAP TO LAUNCH</div>
+    </div>
+    <div class="icon-bar">
+      <a class="icon-btn num71" href="https://71dpi.github.io/gaems/vol1/" target="_blank" title="71dpi games">71</a>
+      <button class="icon-btn" id="share-btn" title="Share APOC">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+      </button>
+      <a class="icon-btn" href="https://www.ko-fi.com/71dpi" target="_blank" title="Buy a coffee">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 8h1a4 4 0 0 1 0 8h-1"/>
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+          <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- HUD (visible during game) -->
+  <div id="hud" style="display:none;">
+    <div class="hud-block">LEVEL<br><span class="hud-val" id="hud-level">1</span></div>
+    <div class="hud-block" style="text-align:center;">MISSILES<br><span class="hud-val" id="hud-missiles">10</span></div>
+    <div class="hud-block" style="text-align:right;">SILOS<br><span class="hud-val" id="hud-silos">3</span></div>
+  </div>
+
+  <!-- LEVEL BANNER -->
+  <div id="level-banner"></div>
+
+  <!-- GAME OVER -->
+  <div id="gameover-screen" class="screen">
+    <div class="go-title">APOC</div>
+    <div class="go-label">LEVELS SURVIVED</div>
+    <div class="go-score" id="go-score">0</div>
+    <div class="go-hs" id="go-hs"></div>
+    <button class="go-btn" id="restart-btn">RELAUNCH</button>
+    <div class="icon-bar">
+      <a class="icon-btn num71" href="https://71dpi.github.io/gaems/vol1/" target="_blank" title="71dpi games">71</a>
+      <button class="icon-btn" id="share-btn-go" title="Share APOC">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+      </button>
+      <a class="icon-btn" href="https://www.ko-fi.com/71dpi" target="_blank" title="Buy a coffee">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 8h1a4 4 0 0 1 0 8h-1"/>
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+          <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H, groundY, siloY;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  groundY = H - 60;
+  siloY = groundY - 10;
+}
+resize();
+window.addEventListener('resize', () => { resize(); drawTitle(); });
+
+// ── PERSISTENCE ──────────────────────────────────────────────────────────────
+let highScore = 0;
+try { highScore = parseInt(localStorage.getItem('apoc_hs') || '0'); } catch(e){}
+function saveHS(v) { try { localStorage.setItem('apoc_hs', v); } catch(e){} }
+
+// ── STARS ─────────────────────────────────────────────────────────────────────
+const STARS = Array.from({length: 180}, () => ({
+  x: Math.random(),
+  y: Math.random() * 0.85,
+  r: Math.random() * 1.4 + 0.3,
+  b: Math.random() * 0.6 + 0.4,
+  twinkle: Math.random() * Math.PI * 2
+}));
+
+// ── GAME STATE ────────────────────────────────────────────────────────────────
+let gameState = 'title';
+let level, missiles, successCount;
+let silos, meteors, missileObjs, explosions;
+let meteorsToSpawn, spawnTimer, spawnInterval, levelDone;
+
+const METEOR_BASE_SPEED = 38;
+const MISSILE_SPEED = 320;
+const EXP_MAX_R = 55;
+const EXP_DURATION = 1500;
+const METEOR_R = 9;
+const SILO_R = 14;
+const SILO_XF = [0.25, 0.5, 0.75];
+
+let idCounter = 0;
+function uid() { return ++idCounter; }
+
+function getMissileCount() { return 10; }
+function getMeteorCount(lvl) { return 4 + (lvl - 1) * 2; }
+function getSpawnInterval(lvl) { return Math.max(700, 2800 - lvl * 200); }
+function getMeteorSpeed(lvl) { return METEOR_BASE_SPEED + (lvl - 1) * 5; }
+
+function initGame() {
+  level = 1;
+  successCount = 0;
+  silos = SILO_XF.map((xf, i) => ({ id: uid(), xf, alive: true }));
+  startLevel();
+}
+
+function startLevel() {
+  meteors = [];
+  missileObjs = [];
+  explosions = [];
+  meteorsToSpawn = getMeteorCount(level);
+  spawnTimer = 0;
+  spawnInterval = getSpawnInterval(level);
+  levelDone = false;
+  missiles = getMissileCount();
+  updateHUD();
+  showLevelBanner();
+}
+
+function showLevelBanner() {
+  const banner = document.getElementById('level-banner');
+  banner.textContent = level === 1 ? 'APOC · LEVEL 1' : `LEVEL ${level}`;
+  banner.style.opacity = '1';
+  setTimeout(() => { banner.style.opacity = '0'; }, 1800);
+}
+
+function updateHUD() {
+  document.getElementById('hud-level').textContent = level;
+  document.getElementById('hud-missiles').textContent = missiles;
+  document.getElementById('hud-silos').textContent = silos.filter(s=>s.alive).length;
+}
+
+// ── SPAWNING ──────────────────────────────────────────────────────────────────
+function spawnMeteor() {
+  const x = W * (0.05 + Math.random() * 0.9);
+  const tx = W * (0.1 + Math.random() * 0.8);
+  const ty = groundY;
+  const dx = tx - x, dy = ty - 30;
+  const dist = Math.hypot(dx, dy);
+  const speed = getMeteorSpeed(level);
+  meteors.push({
+    id: uid(), x, y: -METEOR_R,
+    vx: (dx / dist) * speed,
+    vy: (dy / dist) * speed,
+    r: METEOR_R,
+    trail: [],
+    exploding: false,
+    dead: false
+  });
+}
+
+// ── LAUNCH MISSILE ────────────────────────────────────────────────────────────
+function launchMissile(tx, ty) {
+  if (missiles <= 0) return;
+  const alive = silos.filter(s => s.alive);
+  if (alive.length === 0) return;
+  const silo = alive[Math.floor(Math.random() * alive.length)];
+  const sx = silo.xf * W;
+  const sy = siloY;
+  const dx = tx - sx, dy = ty - sy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 5) return;
+  missiles--;
+  updateHUD();
+  missileObjs.push({
+    id: uid(), sx, sy, x: sx, y: sy,
+    tx, ty,
+    vx: (dx / dist) * MISSILE_SPEED,
+    vy: (dy / dist) * MISSILE_SPEED,
+    done: false
+  });
+}
+
+// ── EXPLOSION ────────────────────────────────────────────────────────────────
+function createExplosion(x, y) {
+  explosions.push({
+    id: uid(), x, y,
+    radius: 0, maxRadius: EXP_MAX_R,
+    timer: 0, duration: EXP_DURATION,
+    dead: false
+  });
+}
+
+// ── UPDATE ────────────────────────────────────────────────────────────────────
+let lastTime = 0;
+
+function update(ts) {
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+
+  if (gameState !== 'game') return;
+
+  // Spawn meteors
+  if (meteorsToSpawn > 0) {
+    spawnTimer += dt * 1000;
+    if (spawnTimer >= spawnInterval) {
+      spawnMeteor();
+      meteorsToSpawn--;
+      spawnTimer = 0;
+    }
+  }
+
+  // Update missiles in flight
+  for (const m of missileObjs) {
+    if (m.done) continue;
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    // Check if reached target
+    const dx = m.tx - m.x, dy = m.ty - m.y;
+    const dOrig = Math.hypot(m.tx - m.sx, m.ty - m.sy);
+    const dNow = Math.hypot(dx, dy);
+    if (dNow < 8 || (Math.sign(m.vx) !== 0 && Math.sign(dx) !== Math.sign(m.tx - m.sx)) ||
+        (Math.sign(m.vy) !== 0 && Math.sign(dy) !== Math.sign(m.ty - m.sy))) {
+      m.done = true;
+      createExplosion(m.tx, m.ty);
+    }
+  }
+  missileObjs = missileObjs.filter(m => !m.done);
+
+  // Update explosions
+  for (const e of explosions) {
+    if (e.dead) continue;
+    e.timer += dt * 1000;
+    // Grow to max in first 250ms
+    const growT = Math.min(e.timer / 250, 1);
+    e.radius = EXP_MAX_R * growT;
+    if (e.timer >= e.duration) e.dead = true;
+  }
+
+  // Update meteors
+  for (const m of meteors) {
+    if (m.dead) continue;
+    m.trail.push({x: m.x, y: m.y});
+    if (m.trail.length > 12) m.trail.shift();
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+
+    // Meteor hits ground
+    if (m.y + m.r >= groundY) {
+      m.dead = true;
+      createExplosion(m.x, groundY);
+    }
+  }
+
+  // Collision: explosions vs meteors
+  for (const e of explosions) {
+    if (e.dead) continue;
+    for (const m of meteors) {
+      if (m.dead) continue;
+      const dist = Math.hypot(m.x - e.x, m.y - e.y);
+      if (dist < e.radius + m.r) {
+        m.dead = true;
+        createExplosion(m.x, m.y);
+      }
+    }
+  }
+
+  // Collision: explosions vs silos
+  for (const e of explosions) {
+    if (e.dead) continue;
+    for (const s of silos) {
+      if (!s.alive) continue;
+      const sx = s.xf * W;
+      const dist = Math.hypot(sx - e.x, siloY - e.y);
+      if (dist < e.radius + SILO_R) {
+        s.alive = false;
+        updateHUD();
+        // Silo explosion
+        createExplosion(sx, siloY);
+      }
+    }
+  }
+
+  explosions = explosions.filter(e => !e.dead);
+  meteors = meteors.filter(m => !m.dead);
+
+  // Check game over
+  if (silos.every(s => !s.alive)) {
+    endGame();
+    return;
+  }
+
+  // Check level complete
+  if (!levelDone && meteorsToSpawn === 0 && meteors.length === 0 && missileObjs.length === 0 && explosions.length === 0) {
+    levelDone = true;
+    successCount++;
+    // Regain silo after 2 successes
+    if (successCount >= 2) {
+      successCount = 0;
+      const dead = silos.filter(s => !s.alive);
+      if (dead.length > 0) {
+        dead[0].alive = true;
+        updateHUD();
+      }
+    }
+    setTimeout(() => {
+      level++;
+      startLevel();
+    }, 1200);
+  }
+}
+
+// ── DRAW ──────────────────────────────────────────────────────────────────────
+function drawStars(alpha = 1) {
+  const t = Date.now() / 1000;
+  for (const s of STARS) {
+    const tw = (Math.sin(t * 1.5 + s.twinkle) * 0.3 + 0.7) * s.b * alpha;
+    ctx.fillStyle = `rgba(255,255,255,${tw})`;
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGround() {
+  // Ground gradient
+  const grd = ctx.createLinearGradient(0, groundY, 0, H);
+  grd.addColorStop(0, '#1a0800');
+  grd.addColorStop(1, '#0a0400');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, groundY, W, H - groundY);
+
+  // Ground line glow
+  ctx.strokeStyle = '#ff4400';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#ff4400';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(0, groundY);
+  ctx.lineTo(W, groundY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+function drawSilos() {
+  for (const s of silos) {
+    if (!s.alive) continue;
+    const sx = s.xf * W;
+    const sy = siloY;
+
+    // Silo body
+    ctx.save();
+    ctx.shadowColor = '#44ff88';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = '#33cc66';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    // Body rect
+    ctx.fillStyle = '#112211';
+    ctx.fillRect(sx - 8, sy - 22, 16, 22);
+    ctx.strokeRect(sx - 8, sy - 22, 16, 22);
+    // Top cap (pointed)
+    ctx.fillStyle = '#33cc66';
+    ctx.beginPath();
+    ctx.moveTo(sx - 8, sy - 22);
+    ctx.lineTo(sx, sy - 30);
+    ctx.lineTo(sx + 8, sy - 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Opening dot
+    ctx.fillStyle = '#88ffaa';
+    ctx.beginPath();
+    ctx.arc(sx, sy - 30, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawMeteors() {
+  const t = Date.now() / 1000;
+  for (const m of meteors) {
+    // Trail
+    for (let i = 0; i < m.trail.length; i++) {
+      const a = (i / m.trail.length) * 0.5;
+      const r = m.r * (i / m.trail.length) * 0.6;
+      ctx.beginPath();
+      ctx.arc(m.trail[i].x, m.trail[i].y, Math.max(1, r), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,${100 + i * 5},0,${a})`;
+      ctx.fill();
+    }
+
+    // Rock body
+    ctx.save();
+    ctx.translate(m.x, m.y);
+
+    const grd = ctx.createRadialGradient(-m.r*0.3, -m.r*0.3, 0, 0, 0, m.r);
+    grd.addColorStop(0, '#ffcc44');
+    grd.addColorStop(0.4, '#ff6600');
+    grd.addColorStop(1, '#880000');
+    ctx.fillStyle = grd;
+    ctx.shadowColor = '#ff4400';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawMissiles() {
+  for (const m of missileObjs) {
+    // Exhaust trail
+    ctx.strokeStyle = 'rgba(100,200,255,0.4)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(m.sx, m.sy);
+    ctx.lineTo(m.x, m.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Missile head
+    ctx.fillStyle = '#aaeeff';
+    ctx.shadowColor = '#44aaff';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Target crosshair
+    ctx.strokeStyle = 'rgba(100,200,255,0.3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    const cs = 10;
+    ctx.beginPath();
+    ctx.moveTo(m.tx - cs, m.ty); ctx.lineTo(m.tx + cs, m.ty);
+    ctx.moveTo(m.tx, m.ty - cs); ctx.lineTo(m.tx, m.ty + cs);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawExplosions() {
+  for (const e of explosions) {
+    const progress = e.timer / e.duration;
+    const alpha = progress < 0.3 ? 1 : 1 - (progress - 0.3) / 0.7;
+
+    // Outer ring
+    ctx.strokeStyle = `rgba(255,180,50,${alpha * 0.8})`;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#ff8800';
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner fill (fades faster)
+    const fillAlpha = progress < 0.15 ? alpha * 0.4 : 0;
+    if (fillAlpha > 0) {
+      const grd = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.radius);
+      grd.addColorStop(0, `rgba(255,240,150,${fillAlpha})`);
+      grd.addColorStop(0.5, `rgba(255,120,0,${fillAlpha * 0.6})`);
+      grd.addColorStop(1, `rgba(255,60,0,0)`);
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Inner bright ring
+    ctx.strokeStyle = `rgba(255,240,150,${alpha * 0.6})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius * 0.6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+}
+
+function drawBackground() {
+  ctx.fillStyle = '#000308';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle atmosphere glow at horizon
+  const atm = ctx.createLinearGradient(0, groundY - 80, 0, groundY);
+  atm.addColorStop(0, 'rgba(180,40,0,0)');
+  atm.addColorStop(1, 'rgba(180,40,0,0.12)');
+  ctx.fillStyle = atm;
+  ctx.fillRect(0, groundY - 80, W, 80);
+}
+
+function drawTitle() {
+  ctx.fillStyle = '#000308';
+  ctx.fillRect(0, 0, W, H);
+  drawStars(0.9);
+
+  // Atmosphere at bottom
+  const atm = ctx.createLinearGradient(0, H * 0.7, 0, H);
+  atm.addColorStop(0, 'rgba(100,20,0,0)');
+  atm.addColorStop(1, 'rgba(100,20,0,0.3)');
+  ctx.fillStyle = atm;
+  ctx.fillRect(0, H * 0.7, W, H * 0.3);
+}
+
+function draw(ts) {
+  if (gameState === 'title') {
+    drawTitle();
+    return;
+  }
+  if (gameState === 'gameover') return;
+
+  drawBackground();
+  drawStars();
+  drawGround();
+  drawSilos();
+  drawMeteors();
+  drawMissiles();
+  drawExplosions();
+}
+
+// ── GAME LOOP ─────────────────────────────────────────────────────────────────
+function loop(ts) {
+  update(ts);
+  draw(ts);
+  requestAnimationFrame(loop);
+}
+
+// ── INPUT ─────────────────────────────────────────────────────────────────────
+function handleClick(x, y) {
+  if (gameState === 'title') {
+    startGame();
+    return;
+  }
+  if (gameState === 'game') {
+    launchMissile(x, y);
+  }
+}
+
+canvas.addEventListener('click', e => {
+  handleClick(e.clientX, e.clientY);
+});
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  handleClick(t.clientX, t.clientY);
+}, { passive: false });
+
+// ── SCREENS ───────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if (id) document.getElementById(id).classList.add('active');
+  document.getElementById('hud').style.display = id === null ? 'flex' : 'none';
+}
+
+function startGame() {
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('hud').style.display = 'flex';
+  gameState = 'game';
+  initGame();
+}
+
+function endGame() {
+  gameState = 'gameover';
+  const score = level - 1;
+  if (score > highScore) {
+    highScore = score;
+    saveHS(highScore);
+  }
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('go-score').textContent = score;
+  const goHs = document.getElementById('go-hs');
+  goHs.textContent = score >= highScore && score > 0
+    ? '✦ NEW HIGH SCORE ✦'
+    : `HIGH SCORE: ${highScore}`;
+  showScreen('gameover-screen');
+}
+
+// Title screen tap to start
+document.getElementById('title-screen').addEventListener('click', (e) => {
+  if (e.target.closest('.icon-btn')) return; // don't trigger on icon buttons
+  if (gameState === 'title') startGame();
+});
+document.getElementById('title-screen').addEventListener('touchstart', (e) => {
+  if (e.target.closest('.icon-btn')) return;
+  e.preventDefault();
+  if (gameState === 'title') startGame();
+}, { passive: false });
+
+// Title screen
+document.getElementById('title-hs').textContent = `HIGH SCORE: ${highScore}`;
+
+// Share handler (reusable)
+async function handleShare(btn) {
+  const url = 'https://71dpi.github.io/gaems/vol1/#apoc';
+  if (navigator.share) {
+    try { await navigator.share({ title: 'APOC — Missile Defense', url }); } catch(err) {}
+  } else {
+    try { await navigator.clipboard.writeText(url); } catch(e){}
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+    setTimeout(() => { btn.innerHTML = orig; }, 1400);
+  }
+}
+
+document.getElementById('share-btn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  handleShare(e.currentTarget);
+});
+
+document.getElementById('share-btn-go').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  handleShare(e.currentTarget);
+});
+
+// Restart
+document.getElementById('restart-btn').addEventListener('click', () => {
+  showScreen(null);
+  document.getElementById('hud').style.display = 'flex';
+  gameState = 'game';
+  initGame();
+  // Update title HS for next time
+  document.getElementById('title-hs').textContent = `HIGH SCORE: ${highScore}`;
+});
+
+// ── KICK OFF ──────────────────────────────────────────────────────────────────
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
